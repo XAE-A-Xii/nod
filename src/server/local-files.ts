@@ -166,7 +166,7 @@ function unresolved(path: string, error: unknown) {
   if (code === 'ENOTDIR') return new IntegrationError(`Part of ${path} is a file, not a folder.`);
   if (code === undefined || code === 'ENOENT')
     return new IntegrationError(`${path} does not exist.`, 404);
-  return new IntegrationError(`Nod can't open ${path} (${code}).`);
+  return new IntegrationError(`Nod can't open ${path} (${code}).`, 500);
 }
 
 function permissionMessage(path: string) {

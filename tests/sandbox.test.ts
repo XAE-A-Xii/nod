@@ -1624,18 +1624,18 @@ test('local files say why a path cannot be resolved', async () => {
   } as unknown as Pool;
   const files = createLocalFiles(pool, 'owner', { dataRoot: join(base, 'data'), home });
   try {
-    await assert.rejects(
-      files.prepare('LOCAL_FILES_READ', { path: join(shared, 'loop-a') }),
-      /symbolic link loop/,
-    );
+    await assert.rejects(files.prepare('LOCAL_FILES_READ', { path: join(shared, 'loop-a') }), {
+      message: /symbolic link loop/,
+      statusCode: 400,
+    });
     await assert.rejects(
       files.prepare('LOCAL_FILES_READ', { path: join(shared, 'a.txt', 'child.txt') }),
-      /not a folder/,
+      { message: /not a folder/, statusCode: 400 },
     );
-    await assert.rejects(
-      files.prepare('LOCAL_FILES_READ', { path: join(shared, 'missing.txt') }),
-      /does not exist/,
-    );
+    await assert.rejects(files.prepare('LOCAL_FILES_READ', { path: join(shared, 'missing.txt') }), {
+      message: /does not exist/,
+      statusCode: 404,
+    });
   } finally {
     await rm(base, { recursive: true, force: true });
   }
