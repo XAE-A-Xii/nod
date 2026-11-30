@@ -1608,6 +1608,39 @@ test('local imports reject changed and oversized files before reading bytes', as
   }
 });
 
+test('local files say why a path cannot be resolved', async () => {
+  const base = await realpath(await mkdtemp(join(tmpdir(), 'nod-local-files-')));
+  const home = join(base, 'home');
+  const shared = join(home, 'Downloads');
+  await mkdir(shared, { recursive: true });
+  await writeFile(join(shared, 'a.txt'), 'a');
+  await symlink(join(shared, 'loop-b'), join(shared, 'loop-a'));
+  await symlink(join(shared, 'loop-a'), join(shared, 'loop-b'));
+  const pool = {
+    query: async (sql: string) =>
+      sql.startsWith('SELECT local_files_enabled')
+        ? { rows: [{ local_files_enabled: true }] }
+        : { rows: [{ local_keep_out: [] }] },
+  } as unknown as Pool;
+  const files = createLocalFiles(pool, 'owner', { dataRoot: join(base, 'data'), home });
+  try {
+    await assert.rejects(
+      files.prepare('LOCAL_FILES_READ', { path: join(shared, 'loop-a') }),
+      /symbolic link loop/,
+    );
+    await assert.rejects(
+      files.prepare('LOCAL_FILES_READ', { path: join(shared, 'a.txt', 'child.txt') }),
+      /not a folder/,
+    );
+    await assert.rejects(
+      files.prepare('LOCAL_FILES_READ', { path: join(shared, 'missing.txt') }),
+      /does not exist/,
+    );
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
 test('local files stay in home, skip secrets and kept-out folders, and never overwrite', async () => {
   const base = await realpath(await mkdtemp(join(tmpdir(), 'nod-local-files-')));
   const home = join(base, 'home');
